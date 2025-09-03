@@ -1,0 +1,79 @@
+trainer:
+  accelerator: gpu
+  strategy: ddp_find_unused_parameters_true
+  devices: 4
+  reload_dataloaders_every_n_epochs: 1
+  num_sanity_val_steps: -1
+  log_every_n_steps: 1
+  callbacks:
+    - class_path: pytorch_lightning.callbacks.ModelCheckpoint
+      init_args:
+        dirpath: /datadrive/betsy/large-batch-contrastive/src/audioset_ckpts/large_batch_contrastive/three_phase_setup
+        monitor: step
+        mode: max
+        save_top_k: 1
+        save_last: False
+        every_n_epochs: 1
+        filename: "version_{logger.version}-epoch={epoch:02d}-step={step:05d}"
+  logger:
+    class_path: pytorch_lightning.loggers.TensorBoardLogger
+    init_args:
+      save_dir: /datadrive/betsy/large-batch-contrastive/src/audioset_logs
+      name: large_batch_contrastive/three_phase_setup
+
+model:
+  code_dim: 384
+  image_model_type: "dino8"
+  image_model_token_type: "token"
+  image_aligner_type: "image_linear"
+  image_pool_width: 2
+  audio_model_type: "whisper"
+  audio_aligner_type: "audio_sa_3_3_pool_2"
+  audio_pool_width: 1
+  audio_lora: False
+  audio_lora_rank: 8
+  image_lora: True
+  image_lora_rank: 8
+  lr: .5e-4
+  lr_warmup: 0
+  freeze_adapter: False
+  loss_type: "nce"
+  finetune_image_model: False
+  finetune_audio_model: True
+  output_root: './'
+  dropout: 0.2
+  small_batch_size: 40
+  l2_reg_weight: 0
+
+data:
+  class_path: data.WhisperDatasets.HybridAVDataModule
+  init_args:
+    repeat_factor: 1
+    batch_size: 40
+    ckpt_batch_size: 800
+    mlp_batch_size: 1000
+    num_workers: 96
+    load_audio: True
+    load_frames: True
+    load_audio_embs: False
+    load_frame_embs: False
+    embs_suffix: "new-version-0-epoch=epoch=10-step=step=94220"
+
+fit_phases:
+  standard:
+    trainer:
+      max_steps: 100000
+      val_check_interval: 250
+  adapter:
+    trainer:
+      max_steps: 119000
+      val_check_interval: 1000
+      check_val_every_n_epoch: ~
+  checkpointing:
+    trainer:
+      max_steps: -1
+      max_epochs: 2500
+      val_check_interval: 100
+
+ckpt_path: ~
+adapter_repeat_factor: 1

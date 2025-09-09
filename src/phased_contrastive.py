@@ -596,7 +596,7 @@ class MyLightningCLI(LightningCLI):
 def main():
     seed_everything(0, workers=True)
 
-    default_config = "/datadrive/betsy/large-batch-contrastive/src_whisper/whisper_config.yaml"
+    default_config = "/datadrive/betsy/large-batch-whisper-dino/src/whisper_config.yaml"
 
     cli = MyLightningCLI(
         LargeBatchContrastive,
